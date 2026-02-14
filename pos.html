@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kasir - KIOS KITA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        :root { --primary: #4e54c8; --accent: #00b894; --bg: #f4f6f9; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding-bottom: 100px; background-size: cover; background-attachment: fixed;}
+        
+        /* HEADER LENGKAP */
+        .header { background: linear-gradient(135deg, #4e54c8, #8f94fb); padding: 15px; color: white; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 99; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .logo { width: 40px; height: 40px; border-radius: 50%; background: white; display: none; object-fit: cover; }
+        .nav-btn { background: rgba(255,255,255,0.2); border: none; color: white; width: 35px; height: 35px; border-radius: 8px; cursor: pointer; margin-left: 5px; }
+        
+        /* KONTEN */
+        .container { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        .action-bar { display: flex; gap: 10px; margin-bottom: 15px; }
+        .input-scan { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; color: white; font-weight: bold; background: var(--primary); cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        
+        /* KERANJANG */
+        .table-cart { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; }
+        .table-cart th { background: #eee; padding: 10px; text-align: left; }
+        .table-cart td { padding: 10px; border-bottom: 1px solid #eee; }
+        
+        /* BOTTOM PANEL */
+        .bottom { position: fixed; bottom: 0; left: 0; width: 100%; background: white; padding: 15px; box-shadow: 0 -5px 15px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; }
+        .total { font-size: 24px; font-weight: bold; color: var(--primary); }
+        .btn-pay { background: var(--accent); padding: 12px 40px; font-size: 18px; border-radius: 30px; }
+
+        /* MODAL */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 25px; border-radius: 15px; width: 90%; max-width: 400px; text-align: center; }
+        .hidden { display: none; }
+        .input-full { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 18px; text-align: center; }
+        
+        /* PRINT */
+        #receipt-area { display: none; }
+        @media print { body * { visibility: hidden; } #receipt-area, #receipt-area * { visibility: visible; display: block; } #receipt-area { position: absolute; left: 0; top: 0; width: 58mm; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand">
+            <img src="" class="logo shop-logo">
+            <div>
+                <h3 style="margin:0" class="shop-name">KIOS KITA</h3>
+                <small id="header-date" style="font-size:10px">...</small>
+            </div>
+        </div>
+        <div>
+            <button onclick="window.location.href='settings.html'" class="nav-btn"><i class="fas fa-cog"></i></button>
+            <button onclick="window.location.href='report.html'" class="nav-btn"><i class="fas fa-chart-line"></i></button>
+            <button onclick="logout()" class="nav-btn" style="background:#ff7675"><i class="fas fa-power-off"></i></button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="stats">
+            <div class="card">Onzet: <b id="stat-omzet">Rp 0</b></div>
+            <div class="card">Terjual: <b id="stat-item">0</b></div>
+        </div>
+
+        <div class="action-bar">
+            <input type="text" id="scan-input" class="input-scan" placeholder="Scan Barcode / Cari..." autofocus>
+            <button onclick="startCamera()" class="btn"><i class="fas fa-camera"></i></button>
+            <button onclick="openStock()" class="btn"><i class="fas fa-box"></i></button>
+        </div>
+
+        <div class="card" style="padding:0">
+            <table class="table-cart">
+                <thead><tr><th>Produk</th><th>Harga</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+                <tbody id="cart-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bottom">
+        <div>Total: <span class="total" id="main-total">Rp 0</span></div>
+        <div>
+            <button onclick="clearCart()" class="btn" style="background:#ff7675; display:inline-block; margin-right:5px;">Batal</button>
+            <button onclick="openPayModal()" class="btn btn-pay">BAYAR</button>
+        </div>
+    </div>
+
+    <div id="pay-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Pembayaran</h3>
+            <h1 style="color:var(--primary); margin:5px 0;" id="modal-total">Rp 0</h1>
+            
+            <div id="debt-area" style="display:none; text-align:left; background:#fff3cd; padding:10px; margin-bottom:10px; border-radius:5px;">
+                <label>Nama Pelanggan:</label><input type="text" id="debt-name" style="width:100%">
+            </div>
+
+            <input type="number" id="pay-input" class="input-full" placeholder="Uang Diterima" oninput="calcChange()">
+            <div id="change-text" style="font-weight:bold; font-size:18px; margin-bottom:15px; padding:10px; background:#e8f5e9; border-radius:5px; color:green;">Kembali: Rp 0</div>
+
+            <button onclick="toggleDebt()" style="background:none; border:none; color:orange; text-decoration:underline; cursor:pointer; margin-bottom:10px;">Catat sebagai Hutang?</button>
+
+            <div style="display:flex; gap:10px;">
+                <button onclick="closeModal('pay-modal')" class="btn" style="background:#ccc; flex:1;">Batal</button>
+                <button onclick="processPay()" class="btn" style="flex:1;">SELESAI</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="success-modal" class="modal hidden">
+        <div class="modal-content">
+            <div style="font-size:50px; color:green;">✅</div>
+            <h2>Transaksi Berhasil!</h2>
+            <p>Kembalian: <b id="success-change" style="font-size:20px">Rp 0</b></p>
+            <button onclick="printStruk()" class="btn" style="width:100%; padding:15px; margin-bottom:10px; justify-content:center;"><i class="fas fa-print"></i> CETAK STRUK</button>
+            <button onclick="closeSuccess()" class="btn" style="width:100%; background:#eee; color:#333; justify-content:center;">Tutup</button>
+        </div>
+    </div>
+
+    <div id="cam-modal" class="modal hidden">
+        <div class="modal-content" style="padding:0; background:black;"><div id="reader"></div><button onclick="stopCam()" class="btn" style="width:100%; background:red; border-radius:0;">TUTUP</button></div>
+    </div>
+    <div id="stock-modal" class="modal hidden">
+        <div class="modal-content"><h3>Tambah Stok</h3><select id="stock-sel" class="input-full"></select><input type="number" id="stock-qty" class="input-full" placeholder="Jumlah"><div style="display:flex; gap:10px;"><button onclick="closeModal('stock-modal')" class="btn" style="background:#ccc; flex:1;">Batal</button><button onclick="saveStockAdd()" class="btn" style="flex:1;">Simpan</button></div></div>
+    </div>
+    <div id="new-modal" class="modal hidden">
+        <div class="modal-content"><h3>Barang Baru</h3><p>Barcode: <b id="new-code"></b></p><input id="new-name" class="input-full" placeholder="Nama"><input id="new-price" type="number" class="input-full" placeholder="Harga"><input id="new-stock" type="number" class="input-full" placeholder="Stok"><div style="display:flex; gap:10px;"><button onclick="closeModal('new-modal')" class="btn" style="background:#ccc; flex:1;">Batal</button><button onclick="saveNewItem()" class="btn" style="flex:1;">Simpan</button></div></div>
+    </div>
+
+    <div id="receipt-area"></div>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

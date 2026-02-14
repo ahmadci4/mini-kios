@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - KIOS KITA</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { margin: 0; padding: 0; font-family: sans-serif; height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background: linear-gradient(135deg, #4e54c8, #8f94fb); background-size: cover; }
+        .login-card { background: rgba(255,255,255,0.95); padding: 40px; border-radius: 20px; width: 320px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .shop-logo { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-bottom: 15px; display: none; border: 3px solid #eee; }
+        input { width: 100%; padding: 15px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 10px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #4e54c8; color: white; border: none; border-radius: 10px; font-weight: bold; cursor: pointer; }
+        .widget { color: white; text-align: center; margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 10px 20px; border-radius: 50px; }
+    </style>
+</head>
+<body>
+    <div class="widget">
+        <div id="hijri-date">Loading...</div>
+        <small id="prayer-time">...</small>
+    </div>
+    <div class="login-card">
+        <img src="" class="shop-logo" id="login-logo">
+        <h2 id="login-title">KIOS KITA</h2>
+        <p>Silakan Masuk</p>
+        <form onsubmit="handleLogin(event)">
+            <input type="password" id="password" placeholder="Password (admin)" required>
+            <button>MASUK</button>
+        </form>
+    </div>
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
